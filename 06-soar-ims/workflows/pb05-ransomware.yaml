@@ -1,0 +1,30 @@
+# reshape (đọc trường FIM whodata)
+value:
+  agent: ${{ TRIGGER.agent.name }}
+  description: ${{ TRIGGER.rule.description }}
+  event: ${{ TRIGGER.syscheck.event }}
+  file: ${{ TRIGGER.syscheck.path }}
+  level: ${{ TRIGGER.rule.level }}
+  pid: ${{ TRIGGER.syscheck.audit.process.id }}
+  process: ${{ TRIGGER.syscheck.audit.process.name }}
+  rule_id: ${{ TRIGGER.rule.id }}
+  timestamp: ${{ TRIGGER.timestamp }}
+  user: ${{ TRIGGER.syscheck.audit.user.name }}
+
+# create_iris_alert
+payload:
+  alert_title: ${{ FN.concat("[PB-05] ", ACTIONS.reshape.result.description) }}
+  alert_description: '${{ FN.concat("May: ", ACTIONS.reshape.result.agent, " | Tep: ", ACTIONS.reshape.result.file, " | Su kien: ", ACTIONS.reshape.result.event, " | Tien trinh: ", ACTIONS.reshape.result.process, " | User: ", ACTIONS.reshape.result.user, " | Da kich hoat co lap mang tu dong") }}'
+  alert_severity_id: 6
+  alert_source_ref: ${{ ACTIONS.reshape.result.rule_id }}
+  alert_tags: pb05,ransomware,isolated
+
+# ai_triage: yêu cầu tối đa 10 dòng
+#   1) có phải dấu hiệu ransomware không   2) tiến trình, tài khoản đáng ngờ
+#   3) phạm vi cần kiểm tra thêm   4) thứ tự xử lý: điều tra, loại bỏ, gỡ cô lập, khôi phục Restic
+#   5) mức độ nghiêm trọng
+
+# update_iris_alert
+payload:
+  alert_note: ${{ ACTIONS.ai_triage.result.data.candidates[0].content.parts[0].text }}
+  alert_tags: pb05,ransomware,isolated,ai-triaged

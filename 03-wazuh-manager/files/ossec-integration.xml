@@ -1,0 +1,37 @@
+<!-- /var/ossec/etc/ossec.conf (đã che khóa và chuỗi bí mật của webhook) -->
+<integration>
+  <name>virustotal</name>
+  <api_key>***</api_key>
+  <rule_id>100201,100210</rule_id>
+  <alert_format>json</alert_format>
+</integration>
+<integration>  <!-- PB-01 -->
+  <name>custom-tracecat</name>
+  <hook_url>http://192.168.20.134:8080/api/webhooks/wf_7n6qFMGh6goqLJWqZ7yFfK/***</hook_url>
+  <rule_id>100110,100302</rule_id>
+  <alert_format>json</alert_format>
+</integration>
+<integration>  <!-- PB-02 Web Attack -->
+  <name>custom-tracecat</name>
+  <hook_url>http://192.168.20.134:8080/api/webhooks/wf_5GNPHbtgr5HolEQGp0gmuO/***</hook_url>
+  <rule_id>100411,31103,31106,31104,31105,100210,100419</rule_id>
+  <alert_format>json</alert_format>
+</integration>
+<integration>  <!-- PB-03 -->
+  <name>custom-tracecat</name>
+  <hook_url>http://192.168.20.134:8080/api/webhooks/wf_6VO96tQ7Hp2TEXsCNcqfAB/***</hook_url>
+  <rule_id>87105,100092</rule_id>
+  <alert_format>json</alert_format>
+</integration>
+<integration>  <!-- PB-04 Mail Phishing -->
+  <name>custom-tracecat</name>
+  <hook_url>http://192.168.20.134:8080/api/webhooks/wf_5IjYlGfaXXbvi2LOfgFO93/***</hook_url>
+  <rule_id>100810,100811,100812</rule_id>
+  <alert_format>json</alert_format>
+</integration>
+<integration>  <!-- PB-05 Ransomware -->
+  <name>custom-tracecat</name>
+  <hook_url>http://192.168.20.134:8080/api/webhooks/wf_0BvkSl6b9WCfeK50dryX0x/***</hook_url>
+  <rule_id>100600,100601,100602</rule_id>
+  <alert_format>json</alert_format>
+</integration>

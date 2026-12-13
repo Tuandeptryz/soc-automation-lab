@@ -1,0 +1,10 @@
+#!/var/ossec/framework/python/bin/python3
+# /var/ossec/integrations/custom-tracecat (chown root:wazuh, chmod 750)
+# Gui alert Wazuh sang TraceCat webhook
+import sys, json, requests
+
+alert_file, hook_url = sys.argv[1], sys.argv[3]
+with open(alert_file) as f:
+    alert = json.load(f)
+
+requests.post(hook_url, json=alert, timeout=10)

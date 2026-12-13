@@ -1,0 +1,205 @@
+<!-- ===== Snort ===== -->
+<group name="snort,ids,">
+  <rule id="100100" level="3">
+    <decoded_as>pfsense-snort</decoded_as>
+    <description>Snort IDS (pfSense) tu $(srcip)</description>
+  </rule>
+  <rule id="100101" level="7">
+    <if_sid>100100</if_sid>
+    <field name="priority">^2$</field>
+    <description>Snort Priority 2: tu $(srcip)</description>
+    <mitre><id>T1595</id></mitre>
+  </rule>
+  <rule id="100102" level="10">
+    <if_sid>100100</if_sid>
+    <field name="priority">^1$</field>
+    <description>Snort Priority 1 (cao): tu $(srcip)</description>
+  </rule>
+  <rule id="100110" level="10" frequency="8" timeframe="60">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_source_ip />
+    <description>Snort: nhieu canh bao IDS tu cung IP $(srcip)</description>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+</group>
+
+<!-- ===== pfSense firewall ===== -->
+<group name="pfsense,firewall,">
+  <rule id="100300" level="0">
+    <decoded_as>pfsense-filterlog</decoded_as>
+    <description>pfSense filterlog</description>
+  </rule>
+  <rule id="100301" level="3">
+    <if_sid>100300</if_sid>
+    <action>block</action>
+    <options>no_log</options>
+    <description>pfSense chan $(srcip) toi $(dstip):$(dstport)</description>
+    <group>firewall_block,</group>
+  </rule>
+  <rule id="100302" level="10" frequency="18" timeframe="45" ignore="120">
+    <if_matched_sid>100301</if_matched_sid>
+    <same_source_ip />
+    <description>pfSense: nhieu ket noi bi chan tu $(srcip) - nghi port scan</description>
+    <mitre><id>T1046</id></mitre>
+    <group>multiple_blocks,</group>
+  </rule>
+</group>
+
+<!-- ===== FIM web server ===== -->
+<group name="local,syscheck,">
+  <rule id="100200" level="7">
+    <if_sid>550</if_sid>
+    <field name="file">/var/www/html</field>
+    <description>File bi sua trong web root: $(file)</description>
+  </rule>
+  <rule id="100201" level="7">
+    <if_sid>554</if_sid>
+    <field name="file">/var/www/html</field>
+    <description>File moi trong web root: $(file)</description>
+  </rule>
+  <rule id="100210" level="12">
+    <if_sid>100201</if_sid>
+    <field name="file">/var/www/html/hackable/uploads/</field>
+    <description>Nghi webshell: file moi trong thu muc upload DVWA</description>
+    <mitre><id>T1505.003</id></mitre>
+  </rule>
+  <rule id="100399" level="0">
+    <if_sid>100110,100302</if_sid>
+    <srcip>192.168.56.1</srcip>
+    <description>Whitelist: IP quản trị, bỏ qua</description>
+  </rule>
+</group>
+
+<!-- ===== Ket qua Active Response ===== -->
+<group name="virustotal,active_response,">
+  <rule id="100092" level="12">
+    <if_sid>657</if_sid>
+    <match>Successfully quarantined threat</match>
+    <description>Da cach ly file doc hai: $(parameters.alert.data.virustotal.source.file)</description>
+  </rule>
+  <rule id="100093" level="12">
+    <if_sid>657</if_sid>
+    <match>Error quarantining threat</match>
+    <description>Loi khi cach ly file: $(parameters.alert.data.virustotal.source.file)</description>
+  </rule>
+</group>
+
+<group name="restic,backup,">
+  <rule id="100500" level="0">
+    <program_name>restic</program_name>
+    <description>Restic: nhật ký sao lưu</description>
+  </rule>
+  <rule id="100501" level="3">
+    <if_sid>100500</if_sid>
+    <match>BACKUP OK</match>
+    <description>Restic: sao lưu thành công</description>
+  </rule>
+  <rule id="100502" level="10">
+    <if_sid>100500</if_sid>
+    <match>BACKUP FAILED</match>
+    <description>Restic: sao lưu thất bại</description>
+  </rule>
+</group>
+
+<group name="web,attack,">
+  <rule id="100411" level="6">
+    <if_sid>31100</if_sid>
+    <url>%27|%22|union|select|sleep(|benchmark(|' or |' OR |'='</url>
+    <description>SQL Injection: $(url)</description>
+    <group>web_attack,</group>
+    <mitre><id>T1190</id></mitre>
+  </rule>
+  <rule id="100419" level="12" frequency="6" timeframe="120">
+    <if_matched_group>attack</if_matched_group>
+    <same_source_ip />
+    <description>Tấn công web lặp lại từ cùng nguồn $(srcip)</description>
+    <mitre><id>T1190</id></mitre>
+  </rule>
+</group>
+
+<group name="vulnerability-detector,noise,">
+  <rule id="100700" level="0">
+    <if_sid>23502</if_sid>
+    <description>Bo qua: CVE da duoc giai quyet</description>
+  </rule>
+</group>
+
+<group name="ransomware,syscheck,">
+  <rule id="100603" level="5">
+    <if_group>syscheck</if_group>
+    <field name="file">^/srv/data/</field>
+    <description>Thay doi tep trong thu muc du lieu ($(file))</description>
+  </rule>
+  <rule id="100600" level="12">
+    <if_sid>100603</if_sid>
+    <field name="file">canary_</field>
+    <description>Ransomware: tep moi canary bi thay doi/xoa ($(file))</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+  <rule id="100609" level="3">
+    <if_sid>100600</if_sid>
+    <field name="process_name">restic</field>
+    <description>Tep moi canary duoc khoi phuc boi restic (khong phai tan cong)</description>
+  </rule>
+  <rule id="100601" level="12">
+    <if_sid>100603</if_sid>
+    <field name="file" type="pcre2">(?i)(readme_decrypt|how_to_recover|decrypt_instructions)</field>
+    <description>Ransomware: xuat hien tep huong dan doi tien chuoc ($(file))</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+  <rule id="100608" level="3">
+    <if_sid>100601</if_sid>
+    <field name="process_name">find</field>
+    <description>Tep doi tien chuoc bi xoa boi script khoi phuc</description>
+  </rule>
+  <rule id="100602" level="14" frequency="15" timeframe="30">
+    <if_matched_sid>100603</if_matched_sid>
+    <description>Ransomware: nhieu tep du lieu bi thay doi trong thoi gian ngan</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+</group>
+
+<group name="mail,phishing,pb04,">
+  <rule id="100800" level="10">
+    <if_sid>3320</if_sid>
+    <field name="hold_reason">PB04</field>
+    <description>PB-04: Thư bị cách ly ($(mail_header)) từ $(mail_from) [$(srcip)] tới $(mail_to)</description>
+    <mitre><id>T1566</id></mitre>
+  </rule>
+  <rule id="100801" level="12">
+    <if_sid>100800</if_sid>
+    <field name="mail_header">^X-Virus$</field>
+    <description>PB-04: Thư chứa tệp đính kèm độc hại ($(header_value)) từ $(mail_from) [$(srcip)]</description>
+    <mitre><id>T1566.001</id></mitre>
+  </rule>
+  <rule id="100802" level="10">
+    <if_sid>100800</if_sid>
+    <field name="mail_from">@cyberlifter\.vn$</field>
+    <description>PB-04: Thư giả mạo domain nội bộ $(mail_from) gửi từ IP ngoài $(srcip)</description>
+    <mitre><id>T1566</id></mitre>
+  </rule>
+  <rule id="100805" level="3">
+    <if_sid>3320</if_sid>
+    <program_name>postfix/postsuper</program_name>
+    <match>Deleted: |Released from hold: |released from hold|: removed</match>
+    <description>PB-04: Analyst xử lý thư cách ly: $(full_log)</description>
+  </rule>
+  <rule id="100810" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="pb04">^inspect$</field>
+    <description>PB-04: Phân tích thư cách ly $(queue_id) từ $(mail_from) [$(srcip)]: điểm $(spam_score), $(url_count) URL, $(att_count) tệp đính kèm</description>
+    <mitre><id>T1566</id></mitre>
+  </rule>
+  <rule id="100811" level="12">
+    <if_sid>100810</if_sid>
+    <field name="virus">\w</field>
+    <description>PB-04: Thư cách ly chứa mã độc $(virus), tệp $(att_name)</description>
+    <mitre><id>T1566.001</id></mitre>
+  </rule>
+  <rule id="100812" level="11">
+    <if_sid>100810</if_sid>
+    <field name="url1">^http</field>
+    <description>PB-04: Thư cách ly chứa liên kết $(url1)</description>
+    <mitre><id>T1566.002</id></mitre>
+  </rule>
+</group>

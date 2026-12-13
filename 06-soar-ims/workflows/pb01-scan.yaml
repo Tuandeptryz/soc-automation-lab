@@ -1,0 +1,39 @@
+# get_alias (depends_on: reshape)
+url: https://192.168.20.1/api/v2/firewall/aliases
+method: GET
+params: {name: BLOCKLIST}
+headers: {X-API-Key: ${{ SECRETS.pfsense.PFSENSE_API_KEY }}}
+verify_ssl: false
+run_if: ${{ FN.ipv4_in_subnet(TRIGGER.data.srcip, "192.168.56.0/24") && TRIGGER.data.srcip != "192.168.56.1" && TRIGGER.data.srcip != "192.168.56.2" && TRIGGER.rule.level >= 10 }}
+
+# block_ip (depends_on: get_alias)
+url: https://192.168.20.1/api/v2/firewall/alias
+method: PATCH
+payload:
+  id: ${{ ACTIONS.get_alias.result.data.data[0].id }}
+  address: ${{ FN.unique(FN.flatten([ACTIONS.get_alias.result.data.data[0].address, [TRIGGER.data.srcip]])) }}
+
+# apply_changes (depends_on: block_ip)
+url: https://192.168.20.1/api/v2/firewall/apply
+method: POST
+
+# create_iris_alert (depends_on: reshape)
+payload:
+  alert_title: ${{ FN.concat("[Wazuh ", TRIGGER.rule.id, "] ", TRIGGER.rule.description) }}
+  alert_description: ${{ TRIGGER.full_log }}
+  alert_severity_id: 5
+  alert_source_ref: ${{ TRIGGER.id }}
+  alert_tags: ${{ FN.concat("wazuh,", TRIGGER.data.srcip) }}
+
+# ai_triage (depends_on: create_iris_alert)
+systemInstruction: >
+  Bạn là chuyên viên SOC Tier 1. Phân tích cảnh báo từ Wazuh. Viết tiếng Việt, ngắn gọn,
+  không bịa thông tin không có trong dữ liệu. Trả lời ĐÚNG theo mẫu 4 dòng:
+  Tóm tắt / MITRE ATT&CK / Mức độ đề xuất / Hành động đề xuất
+contents: Rule, mức độ, IP nguồn, IP/cổng đích, nguồn log, log gốc (từ TRIGGER)
+
+# update_iris_alert (depends_on: ai_triage)
+alert_note: "[PHÂN TÍCH AI - Gemini]\nRule: ... | Level: ... | Nguồn: ...\n\n<kết quả ai_triage>"
+
+# tag_iris_blocked (depends_on: apply_changes, create_iris_alert)
+payload: {alert_tags: pb01,scan,blocked}

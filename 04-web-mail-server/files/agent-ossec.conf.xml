@@ -1,0 +1,27 @@
+<syscheck>
+  <!-- ... các dòng mặc định giữ nguyên ... -->
+  <directories check_all="yes" realtime="yes" report_changes="yes">/var/www/html</directories>
+  <directories check_all="yes" whodata="yes">/srv/data</directories>
+  <ignore>/var/www/html/.git</ignore>
+</syscheck>
+
+<localfile>
+  <log_format>apache</log_format>
+  <location>/var/log/nginx/access.log</location>
+</localfile>
+<localfile>
+  <log_format>apache</log_format>
+  <location>/var/log/nginx/error.log</location>
+</localfile>
+<localfile>
+  <log_format>syslog</log_format>
+  <location>/var/ossec/logs/active-responses.log</location>
+</localfile>
+<localfile>
+  <log_format>syslog</log_format>
+  <location>/var/log/mail.log</location>
+</localfile>
+<localfile>
+  <log_format>json</log_format>
+  <location>/var/log/pb04-inspect.json</location>
+</localfile>

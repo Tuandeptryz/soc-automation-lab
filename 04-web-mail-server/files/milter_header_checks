@@ -1,0 +1,3 @@
+# /etc/postfix/milter_header_checks
+/^X-Virus:/       HOLD PB04 virus attachment
+/^X-Spam: Yes/    HOLD PB04 spoof or phishing

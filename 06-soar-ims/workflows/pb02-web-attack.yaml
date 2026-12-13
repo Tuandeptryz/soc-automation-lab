@@ -1,0 +1,42 @@
+# ===== PB-02 Web Attack =====
+# reshape
+value:
+  agent: ${{ TRIGGER.agent.name }}
+  description: ${{ TRIGGER.rule.description }}
+  level: ${{ TRIGGER.rule.level }}
+  rule_id: ${{ TRIGGER.rule.id }}
+  srcip: ${{ TRIGGER.data.srcip }}
+  status: ${{ TRIGGER.data.id }}          # mã HTTP
+  timestamp: ${{ TRIGGER.timestamp }}
+  url: ${{ TRIGGER.data.url }}
+
+# create_iris_alert
+payload:
+  alert_title: ${{ FN.concat("[PB-02] ", ACTIONS.reshape.result.description) }}
+  alert_description: '${{ FN.concat("Nguon: ", ACTIONS.reshape.result.srcip, " | URL: ", ACTIONS.reshape.result.url, " | HTTP: ", ACTIONS.reshape.result.status, " | Rule: ", ACTIONS.reshape.result.rule_id) }}'
+  alert_iocs:
+    - ioc_value: ${{ ACTIONS.reshape.result.srcip }}
+      ioc_type_id: 79            # ip-src
+      ioc_tlp_id: 2
+      ioc_tags: pb02
+      ioc_description: IP tan cong web
+  alert_severity_id: 4
+  alert_source_ref: ${{ ACTIONS.reshape.result.rule_id }}
+  alert_tags: pb02,web
+
+# ai_triage: yêu cầu tối đa 8 dòng
+#   1) loại tấn công (SQLi, Path Traversal, XSS, Webshell)
+#   2) dựa vào mã HTTP, tấn công có khả năng thành công không
+#   3) mức độ nghiêm trọng   4) có nên chặn IP nguồn không, vì sao
+
+# update_iris_alert
+payload:
+  alert_note: ${{ ACTIONS.ai_triage.result.data.candidates[0].content.parts[0].text }}
+  alert_tags: pb02,web,ai-triaged
+
+# ===== PB-02 Approve Block =====
+# reshape: value: ${{ TRIGGER }}
+# get_alias: như PB-01, run_if bỏ điều kiện level:
+run_if: ${{ FN.ipv4_in_subnet(TRIGGER.data.srcip, "192.168.56.0/24") && TRIGGER.data.srcip != "192.168.56.1" && TRIGGER.data.srcip != "192.168.56.2"}}
+# block_ip, apply_changes: như PB-01
+# Gọi: curl -X POST "<WEBHOOK>" -H "Content-Type: application/json" -d '{"data":{"srcip":"192.168.56.163"}}'

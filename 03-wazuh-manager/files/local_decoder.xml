@@ -1,0 +1,20 @@
+<!-- Snort tren pfSense (syslog thieu hostname) -->
+<decoder name="pfsense-snort">
+  <prematch>[Priority: </prematch>
+  <regex offset="after_prematch">^(\d+)] {(\w+)} (\S+):(\d+) -> (\S+):(\d+)</regex>
+  <order>priority,protocol,srcip,srcport,dstip,dstport</order>
+</decoder>
+
+<!-- Firewall pfSense filterlog, IPv4 TCP/UDP -->
+<decoder name="pfsense-filterlog">
+  <prematch>,match,</prematch>
+  <regex offset="after_prematch">^(\w+),(\w+),4,\w*,\w*,\d*,\d*,\d*,\w*,\d*,(\w+),\d*,(\d+.\d+.\d+.\d+),(\d+.\d+.\d+.\d+),(\d+),(\d+),</regex>
+  <order>action,direction,protocol,srcip,dstip,srcport,dstport</order>
+</decoder>
+
+<decoder name="postfix-hold">
+  <parent>postfix</parent>
+  <prematch>^\w+: \S*hold: header </prematch>
+  <regex type="pcre2">^(\w+): (?:milter-header-)?hold: header ([\w-]+): (.*?) from \S*\[([\d.]+)\]; from=\x3c([^\x3e]*)\x3e to=\x3c([^\x3e]*)\x3e proto=\S+ helo=\x3c([^\x3e]*)\x3e: (.+)$</regex>
+  <order>queue_id, mail_header, header_value, srcip, mail_from, mail_to, helo, hold_reason</order>
+</decoder>

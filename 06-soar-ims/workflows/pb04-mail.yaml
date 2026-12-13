@@ -1,0 +1,85 @@
+# ===== PB-04 Mail Phishing =====
+# reshape
+value:
+  agent: ${{ TRIGGER.agent.name }}
+  att_all: ${{ TRIGGER.data.att_all }}
+  att_name: ${{ TRIGGER.data.att_name }}
+  att_sha256: ${{ TRIGGER.data.att_sha256 }}
+  description: ${{ TRIGGER.rule.description }}
+  level: ${{ TRIGGER.rule.level }}
+  mail_from: ${{ TRIGGER.data.mail_from }}
+  mail_to: ${{ TRIGGER.data.mail_to }}
+  queue_id: ${{ TRIGGER.data.queue_id }}
+  rule_id: ${{ TRIGGER.rule.id }}
+  spam_score: ${{ TRIGGER.data.spam_score }}
+  srcip: ${{ TRIGGER.data.srcip }}
+  subject: ${{ TRIGGER.data.subject }}
+  symbols: ${{ TRIGGER.data.symbols }}
+  timestamp: ${{ TRIGGER.timestamp }}
+  url1: ${{ TRIGGER.data.url1 }}
+  virus: ${{ TRIGGER.data.virus }}
+  vt_query: ${{ TRIGGER.data.vt_query }}
+
+# vt_lookup (depends_on: reshape)
+url: https://www.virustotal.com/api/v3/search?query=${{ ACTIONS.reshape.result.vt_query }}
+method: GET
+headers: {x-apikey: '***'}
+timeout: 30
+
+# create_iris_alert (depends_on: reshape)
+payload:
+  alert_title: "[PB-04] Thư lừa đảo bị cách ly - ${{ ACTIONS.reshape.result.mail_from }} -> ${{ ACTIONS.reshape.result.mail_to }}"
+  alert_description: |
+    Thư bị cách ly (HOLD) trên mail.cyberlifter.vn.
+    Queue ID, IP nguồn, Người gửi, Người nhận, Tiêu đề, Điểm Rspamd, Symbol,
+    Tất cả tệp (tên:SHA256), URL, Tệp đính kèm, Virus, Rule  (mỗi dòng lấy từ reshape)
+  alert_note: Đang chờ AI phân tích.
+  alert_severity_id: 5
+  alert_source_event_time: ${{ ACTIONS.reshape.result.timestamp }}
+  alert_source_ref: ${{ ACTIONS.reshape.result.queue_id }}
+  alert_tags: pb04,phishing,quarantined
+
+# ai_triage (depends_on: create_iris_alert, vt_lookup; join_strategy: all)
+systemInstruction: |
+  Bạn là chuyên viên SOC cấp 1. Phân tích một thư điện tử đã bị cách ly.
+  Trả lời tiếng Việt, tối đa 150 từ, gồm 4 mục:
+  1. Nhận định (giả mạo, lừa đảo qua liên kết, mã độc đính kèm, hay thư hợp lệ)
+  2. Mức độ (Thấp, Trung bình, Cao, Nghiêm trọng)
+  3. Bằng chứng chính (SPF, DKIM, DMARC, kết quả VirusTotal)
+  4. Khuyến nghị: XÓA hay THẢ thư, và có cần chặn IP nguồn không
+contents: |
+  Người gửi, IP gửi, Người nhận, Tiêu đề, Điểm và Symbol Rspamd, Virus, URL, Tệp đính kèm
+  VirusTotal: ${{ ACTIONS.vt_lookup.result.data.data[0].attributes.last_analysis_stats }}
+  Domain thật của tổ chức là cyberlifter.vn, mail server hợp lệ duy nhất là 192.168.10.129.
+
+# update_iris_alert (depends_on: ai_triage)
+payload:
+  alert_note: ${{ ACTIONS.ai_triage.result.data.candidates[0].content.parts[0].text }}
+  alert_tags: pb04,phishing,quarantined,ai-triaged
+
+# ===== PB-04 Mail Decision =====
+# reshape
+value:
+  decision: ${{ TRIGGER.data.decision }}
+  queue_id: ${{ TRIGGER.data.queue_id }}
+
+# wazuh_auth (depends_on: reshape)
+url: https://192.168.20.128:55000/security/user/authenticate
+method: POST
+headers: {Authorization: 'Basic ***'}      # base64 của wazuh-wui:<mật khẩu>
+verify_ssl: false
+timeout: 30
+
+# run_decision (depends_on: wazuh_auth)
+url: https://192.168.20.128:55000/active-response?agents_list=001
+method: PUT
+headers: {Authorization: Bearer ${{ ACTIONS.wazuh_auth.result.data.data.token }}}
+payload:
+  command: '!mail-decision.py'
+  alert:
+    data:
+      decision: ${{ ACTIONS.reshape.result.decision }}
+      queue_id: ${{ ACTIONS.reshape.result.queue_id }}
+verify_ssl: false
+timeout: 30
+# Gọi: curl -X POST "<WEBHOOK>" -H "Content-Type: application/json" -d '{"data":{"queue_id":"<QID>","decision":"delete"}}'

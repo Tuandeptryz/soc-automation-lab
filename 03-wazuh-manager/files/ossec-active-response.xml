@@ -1,0 +1,35 @@
+<!-- /var/ossec/etc/ossec.conf -->
+<command>
+  <name>remove-threat</name>
+  <executable>remove-threat.sh</executable>
+  <timeout_allowed>no</timeout_allowed>
+</command>
+<command>
+  <name>isolate-host</name>
+  <executable>isolate-host.sh</executable>
+  <timeout_allowed>yes</timeout_allowed>
+</command>
+<command>
+  <name>mail-inspect</name>
+  <executable>mail-inspect.py</executable>
+  <timeout_allowed>no</timeout_allowed>
+</command>
+
+<active-response>
+  <disabled>no</disabled>
+  <command>remove-threat</command>
+  <location>local</location>
+  <rules_id>87105</rules_id>
+</active-response>
+<active-response>
+  <command>isolate-host</command>
+  <location>local</location>
+  <rules_id>100600,100601,100602</rules_id>
+  <timeout>600</timeout>
+</active-response>
+<active-response>
+  <disabled>no</disabled>
+  <command>mail-inspect</command>
+  <location>local</location>
+  <rules_id>100800,100801,100802</rules_id>
+</active-response>
