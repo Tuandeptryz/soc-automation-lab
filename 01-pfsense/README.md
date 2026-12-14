@@ -20,15 +20,31 @@ Password mặc định là pfsense.
 - Status → System Logs → Settings: tick Log packets matched from the default block rules. Remote Logging tới 192.168.20.128:514, nội dung Everything, định dạng BSD (RFC 3164).
 - REST API v2.4.3: cài bằng Diagnostics → Command Prompt, bật xác thực API Key. Key lưu vào secret pfsense của TraceCat.
 
-Luật tường lửa trên từng tab (WAN, DMZ, LAN, LAN2):
+## NAT và luật tường lửa
 
-![Hình 4](images/04.png)
+Nguyên tắc: mặc định chặn, chỉ mở đúng cổng cần thiết.
 
-![Hình 5](images/05.png)
+**NAT Port Forward:** WAN chỉ vào DMZ qua 3 cổng 25 (SMTP), 22 (SSH), 80 (HTTP) → 192.168.10.129. Cổng 22 dùng để mô phỏng tấn công ở PB-03; triển khai thực tế nên chỉ mở cho WHITELIST hoặc qua VPN.
 
-![Hình 6](images/06.png)
+![Hình 4 – NAT Port Forward](images/04.png)
 
-![Hình 7](images/07.png)
+**LAN2** (người dùng + máy phân tích 192.168.30.2), xét từ trên xuống:
+1. Chặn SSDP 239.255.255.250:1900 (giảm nhiễu log).
+2. LAN2 → máy chủ thư 25, 143: gửi/nhận thư.
+3. 192.168.30.2 → pfSense 443: giao diện quản trị.
+4. Chặn LAN2 → DMZ (các cổng còn lại).
+5. 192.168.30.2 → LAN SOC: giao diện Wazuh, TraceCat, IRIS.
+6. Chặn LAN2 → LAN SOC (các máy còn lại).
+
+![Hình 5 – Luật LAN2](images/05.png)
+
+**DMZ:** DMZ chỉ gửi log agent 1514–1515 tới Wazuh; chặn chủ động kết nối vào LAN, LAN2; cho phép ra Internet (cập nhật, sao lưu lên B2).
+
+![Hình 6 – Luật DMZ](images/06.png)
+
+**WAN:** thứ tự WHITELIST (cho qua) → BLOCKLIST (chặn) → luật NAT. TraceCat chỉ cần thêm IP vào BLOCKLIST là chặn được cả cổng đang mở; WHITELIST trên cùng nên máy quản trị không bị khóa nhầm.
+
+![Hình 7 – Luật WAN](images/07.png)
 
 Tạo Aliases: WHITELIST gồm 192.168.56.1 (máy thật), 192.168.56.2 (gateway VMnet8) và 192.168.56.130 (địa chỉ WAN của pfSense). BLOCKLIST chỉ chứa địa chỉ giữ chỗ 192.0.2.1
 
