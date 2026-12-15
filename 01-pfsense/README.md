@@ -46,6 +46,10 @@ Nguyên tắc: mặc định chặn, chỉ mở đúng cổng cần thiết.
 
 ![Hình 7 – Luật WAN](images/07.png)
 
+**LAN (LAN SOC):** giữ 3 luật mặc định của pfSense: Anti-Lockout (không tự khóa giao diện quản trị), cho phép LAN đi mọi nơi (IPv4, IPv6). LAN SOC là vùng quản trị nên được chủ động kết nối ra: gọi API pfSense, Gemini, VirusTotal, sao lưu lên B2. Lưu lượng vào LAN SOC đã bị giới hạn ở tab DMZ và LAN2. Triển khai thực tế nên thu hẹp: ra Internet chỉ cổng 443, vào DMZ chỉ cổng quản trị.
+
+![Hình 11 – Luật LAN](images/11.png)
+
 Tạo Aliases: WHITELIST gồm 192.168.56.1 (máy thật), 192.168.56.2 (gateway VMnet8) và 192.168.56.130 (địa chỉ WAN của pfSense). BLOCKLIST chỉ chứa địa chỉ giữ chỗ 192.0.2.1
 
 ![Hình 8](images/08.png)
